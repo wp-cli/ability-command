@@ -421,8 +421,9 @@ class Ability_Command extends WP_CLI_Command {
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'json' );
 
 		// Build input data (with stdin support).
-		$input = $this->build_input_with_stdin( $assoc_args );
-		if ( null === $input && [] !== $ability->get_input_schema() ) {
+		$input        = $this->build_input_with_stdin( $assoc_args );
+		$input_schema = $ability->get_input_schema();
+		if ( null === $input && [] !== $input_schema && ! array_key_exists( 'default', $input_schema ) ) {
 			$input = [];
 		}
 

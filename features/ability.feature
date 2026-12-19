@@ -898,3 +898,77 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
       Error: Ability 'nonexistent/ability' not found.
       """
+
+  @require-wp-6.9
+  Scenario: Run an ability that declares a default for its input schema.
+    Given a wp-content/mu-plugins/test-ability.php file:
+      """
+      <?php
+      add_action(
+          'wp_abilities_api_categories_init',
+          function () {
+              wp_register_ability_category(
+                  'test-category',
+                  array(
+                      'label'       => 'Test Category',
+                      'description' => 'A test category.',
+                  )
+              );
+          }
+      );
+
+      add_action(
+          'wp_abilities_api_init',
+          function () {
+              wp_register_ability(
+                  'test-plugin/greet',
+                  array(
+                      'label'               => 'Greet',
+                      'description'         => 'Greets a name, defaulting to World.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array(
+                          'type'    => 'string',
+                          'default' => 'World',
+                      ),
+                      'execute_callback'    => function ( $input ) {
+                          return 'Hello, ' . $input . '!';
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+
+              wp_register_ability(
+                  'test-plugin/report',
+                  array(
+                      'label'               => 'Report',
+                      'description'         => 'Reports on a scope, defaulting to own.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array(
+                          'type'       => 'object',
+                          'default'    => array( 'scope' => 'own' ),
+                          'properties' => array(
+                              'scope' => array( 'type' => 'string' ),
+                          ),
+                          'required'   => array( 'scope' ),
+                      ),
+                      'execute_callback'    => function ( $input ) {
+                          return $input;
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+          }
+      );
+      """
+
+    When I run `wp ability run test-plugin/greet`
+    Then STDOUT should contain:
+      """
+      "Hello, World!"
+      """
+
+    When I run `wp ability run test-plugin/report`
+    Then STDOUT should contain:
+      """
+      "scope": "own"
+      """

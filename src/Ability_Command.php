@@ -538,6 +538,14 @@ class Ability_Command extends WP_CLI_Command {
 		// Build input data for permission check.
 		$input = $this->build_input( $assoc_args );
 
+		// Prepare the input the same way execute() does, so the permission callback sees the same values.
+		$input = $this->prepare_input_for_ability( $ability, $input );
+
+		if ( is_wp_error( $input ) ) {
+			WP_CLI::debug( $input->get_error_message() );
+			WP_CLI::halt( 1 );
+		}
+
 		// Check permissions.
 		$can_run = $ability->check_permissions( $input );
 
@@ -594,17 +602,42 @@ class Ability_Command extends WP_CLI_Command {
 		// Build input data.
 		$input = $this->build_input( $assoc_args );
 
-		// Normalize input (applies defaults from schema).
-		$input = $ability->normalize_input( $input );
+		// Prepare the input the same way execute() does (normalize, validate, sanitize).
+		$input = $this->prepare_input_for_ability( $ability, $input );
 
-		// Validate input.
-		$is_valid = $ability->validate_input( $input );
-
-		if ( is_wp_error( $is_valid ) ) {
-			WP_CLI::error( $is_valid->get_error_message() );
+		if ( is_wp_error( $input ) ) {
+			WP_CLI::error( $input->get_error_message() );
 		}
 
 		WP_CLI::success( 'Input is valid.' );
+	}
+
+	/**
+	 * Prepares input for an ability in the same way `WP_Ability::execute()` does.
+	 *
+	 * WordPress 7.2 added `WP_Ability::prepare_input()`, which normalizes, validates and
+	 * sanitizes the input. Older versions only normalize and validate.
+	 *
+	 * @param \WP_Ability $ability The ability object.
+	 * @param mixed       $input   The raw input.
+	 * @return mixed|\WP_Error The prepared input, or a WP_Error if it is invalid.
+	 */
+	private function prepare_input_for_ability( $ability, $input ) {
+		if ( method_exists( $ability, 'prepare_input' ) ) {
+			return $ability->prepare_input( $input );
+		}
+
+		$input = $ability->normalize_input( $input );
+		if ( is_wp_error( $input ) ) {
+			return $input;
+		}
+
+		$is_valid = $ability->validate_input( $input );
+		if ( is_wp_error( $is_valid ) ) {
+			return $is_valid;
+		}
+
+		return $input;
 	}
 
 	/**

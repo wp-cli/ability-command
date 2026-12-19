@@ -898,3 +898,108 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
       Error: Ability 'nonexistent/ability' not found.
       """
+
+  @require-wp-7.2
+  Scenario: Check permission and validate input after sanitization.
+    Given a wp-content/mu-plugins/test-ability.php file:
+      """
+      <?php
+      add_action(
+          'wp_abilities_api_categories_init',
+          function () {
+              wp_register_ability_category(
+                  'test-category',
+                  array(
+                      'label'       => 'Test Category',
+                      'description' => 'A test category.',
+                  )
+              );
+          }
+      );
+
+      add_action(
+          'wp_abilities_api_init',
+          function () {
+              wp_register_ability(
+                  'test-plugin/purge',
+                  array(
+                      'label'               => 'Purge',
+                      'description'         => 'Dry runs are open to all, real purges need manage_options.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array(
+                          'type'       => 'object',
+                          'properties' => array(
+                              'dry_run' => array( 'type' => 'boolean' ),
+                          ),
+                      ),
+                      'execute_callback'    => function ( $input ) {
+                          return $input;
+                      },
+                      'permission_callback' => function ( $input ) {
+                          return ! empty( $input['dry_run'] ) || current_user_can( 'manage_options' );
+                      },
+                  )
+              );
+
+              wp_register_ability(
+                  'test-plugin/title',
+                  array(
+                      'label'               => 'Title',
+                      'description'         => 'An ability with a sanitized string input.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array(
+                          'type'       => 'object',
+                          'properties' => array(
+                              'title' => array(
+                                  'type'      => 'string',
+                                  'format'    => 'text-field',
+                                  'minLength' => 1,
+                              ),
+                          ),
+                      ),
+                      'execute_callback'    => function ( $input ) {
+                          return $input;
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+          }
+      );
+      """
+
+    When I try `wp ability run test-plugin/purge --dry_run=false`
+    Then the return code should be 1
+
+    When I try `wp ability can-run test-plugin/purge --dry_run=false`
+    Then the return code should be 1
+
+    When I try `wp ability can-run test-plugin/purge --input='{"dry_run":"false"}'`
+    Then the return code should be 1
+
+    When I run `wp ability can-run test-plugin/purge --dry_run=true`
+    Then the return code should be 0
+
+    When I run `wp ability can-run test-plugin/purge --dry_run=false --user=admin`
+    Then the return code should be 0
+
+    When I try `wp ability run test-plugin/title --title='<b></b>'`
+    Then STDERR should contain:
+      """
+      must be at least 1 character long
+      """
+
+    When I try `wp ability validate test-plugin/title --title='<b></b>'`
+    Then STDERR should contain:
+      """
+      must be at least 1 character long
+      """
+    And STDOUT should not contain:
+      """
+      Success
+      """
+
+    When I run `wp ability validate test-plugin/title --title='<b>Hi</b>'`
+    Then STDOUT should be:
+      """
+      Success: Input is valid.
+      """

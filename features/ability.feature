@@ -898,3 +898,97 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
       Error: Ability 'nonexistent/ability' not found.
       """
+
+  @require-wp-6.9
+  Scenario: Run and validate an ability with a scalar input.
+    Given a wp-content/mu-plugins/test-ability.php file:
+      """
+      <?php
+      add_action(
+          'wp_abilities_api_categories_init',
+          function () {
+              wp_register_ability_category(
+                  'test-category',
+                  array(
+                      'label'       => 'Test Category',
+                      'description' => 'A test category.',
+                  )
+              );
+          }
+      );
+
+      add_action(
+          'wp_abilities_api_init',
+          function () {
+              wp_register_ability(
+                  'test-plugin/double',
+                  array(
+                      'label'               => 'Double',
+                      'description'         => 'Doubles an integer.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array( 'type' => 'integer' ),
+                      'execute_callback'    => function ( $input ) {
+                          return $input * 2;
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+
+              wp_register_ability(
+                  'test-plugin/shout',
+                  array(
+                      'label'               => 'Shout',
+                      'description'         => 'Upper-cases a string.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array( 'type' => 'string' ),
+                      'execute_callback'    => function ( $input ) {
+                          return strtoupper( $input );
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+          }
+      );
+      """
+
+    When I run `wp ability run test-plugin/double --input=5`
+    Then STDOUT should be:
+      """
+      10
+      """
+
+    When I run `wp ability run test-plugin/shout --input='"hello"'`
+    Then STDOUT should be:
+      """
+      "HELLO"
+      """
+
+    When I run `echo 21 | wp ability run test-plugin/double --input=-`
+    Then STDOUT should be:
+      """
+      42
+      """
+
+    When I run `wp ability validate test-plugin/double --input=5`
+    Then STDOUT should be:
+      """
+      Success: Input is valid.
+      """
+
+    When I try `wp ability validate test-plugin/double --input='"five"'`
+    Then STDERR should contain:
+      """
+      input is not of type integer
+      """
+
+    When I try `wp ability run test-plugin/double --input=5 --extra=1`
+    Then STDERR should contain:
+      """
+      cannot be combined
+      """
+
+    When I try `wp ability run test-plugin/double --input={nope`
+    Then STDERR should contain:
+      """
+      Invalid JSON provided for --input.
+      """

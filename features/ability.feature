@@ -973,6 +973,64 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       "scope": "own"
       """
 
+  @require-wp-6.9
+  Scenario: Treat omitted input the same in run, can-run and validate.
+    Given a wp-content/mu-plugins/test-ability.php file:
+      """
+      <?php
+      add_action(
+          'wp_abilities_api_categories_init',
+          function () {
+              wp_register_ability_category(
+                  'test-category',
+                  array(
+                      'label'       => 'Test Category',
+                      'description' => 'A test category.',
+                  )
+              );
+          }
+      );
+
+      add_action(
+          'wp_abilities_api_init',
+          function () {
+              wp_register_ability(
+                  'test-plugin/opt',
+                  array(
+                      'label'               => 'Optional',
+                      'description'         => 'Takes optional input.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array(
+                          'type'       => 'object',
+                          'properties' => array(
+                              'x' => array( 'type' => 'string' ),
+                          ),
+                      ),
+                      'execute_callback'    => function ( $input ) {
+                          return 'ok';
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+          }
+      );
+      """
+
+    When I run `wp ability can-run test-plugin/opt`
+    Then the return code should be 0
+
+    When I run `wp ability validate test-plugin/opt`
+    Then STDOUT should contain:
+      """
+      Success: Input is valid.
+      """
+
+    When I run `wp ability run test-plugin/opt`
+    Then STDOUT should contain:
+      """
+      ok
+      """
+
   @require-wp-7.2
   Scenario: Check permission and validate input after sanitization.
     Given a wp-content/mu-plugins/test-ability.php file:
@@ -1056,13 +1114,13 @@ Feature: Manage abilities registered via the WordPress Abilities API.
     When I run `wp ability can-run test-plugin/purge --dry_run=false --user=admin`
     Then the return code should be 0
 
-    When I try `wp ability run test-plugin/title --title='<b></b>'`
+    When I try `wp ability run test-plugin/title --input='{"title":"<b></b>"}'`
     Then STDERR should contain:
       """
       must be at least 1 character long
       """
 
-    When I try `wp ability validate test-plugin/title --title='<b></b>'`
+    When I try `wp ability validate test-plugin/title --input='{"title":"<b></b>"}'`
     Then STDERR should contain:
       """
       must be at least 1 character long

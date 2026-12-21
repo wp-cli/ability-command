@@ -1066,3 +1066,57 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
       Invalid JSON provided for --input.
       """
+
+    When I run `echo 5 | wp ability validate test-plugin/double --input=-`
+    Then STDOUT should be:
+      """
+      Success: Input is valid.
+      """
+
+    When I try `echo "five" | wp ability validate test-plugin/double --input=-`
+    Then STDERR should contain:
+      """
+      Invalid JSON provided for --input.
+      """
+
+    When I run `echo 5 | wp ability can-run test-plugin/double --input=-`
+    Then the return code should be 0
+
+    When I run `echo '"five"' | wp ability can-run test-plugin/double --input=-`
+    Then the return code should be 0
+
+    When I try `wp ability run test-plugin/double --input=null`
+    Then STDERR should contain:
+      """
+      Invalid JSON provided for --input.
+      """
+
+    When I try `wp ability validate test-plugin/double --input=null`
+    Then STDERR should contain:
+      """
+      Invalid JSON provided for --input.
+      """
+
+    When I try `echo null | wp ability run test-plugin/double --input=-`
+    Then STDERR should contain:
+      """
+      Invalid JSON provided for --input.
+      """
+
+    When I try `wp ability run test-plugin/double --input="[1]" --extra=x`
+    Then STDERR should contain:
+      """
+      Individual field arguments cannot be combined with a non-object --input value.
+      """
+
+    When I try `wp ability validate test-plugin/double --input="[]" --extra=x`
+    Then STDERR should contain:
+      """
+      Individual field arguments cannot be combined with a non-object --input value.
+      """
+
+    When I try `wp ability can-run test-plugin/double --input="[]" --extra=x`
+    Then STDERR should contain:
+      """
+      Individual field arguments cannot be combined with a non-object --input value.
+      """

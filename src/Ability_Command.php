@@ -421,7 +421,7 @@ class Ability_Command extends WP_CLI_Command {
 		$format = Utils\get_flag_value( $assoc_args, 'format', 'json' );
 
 		// Build input data (with stdin support).
-		$input        = $this->build_input_with_stdin( $assoc_args );
+		$input        = $this->build_input( $assoc_args );
 		$input_schema = $ability->get_input_schema();
 		if ( null === $input && [] !== $input_schema && ! array_key_exists( 'default', $input_schema ) ) {
 			$input = [];
@@ -501,7 +501,7 @@ class Ability_Command extends WP_CLI_Command {
 	 * : The ability name (namespace/ability-name format).
 	 *
 	 * [--input=<json>]
-	 * : JSON string containing input data for permission checking.
+	 * : JSON string containing input data for permission checking. Use '-' to read from stdin.
 	 *
 	 * [--<field>=<value>]
 	 * : Individual input fields for permission checking.
@@ -562,7 +562,7 @@ class Ability_Command extends WP_CLI_Command {
 	 * : The ability name (namespace/ability-name format).
 	 *
 	 * [--input=<json>]
-	 * : JSON string containing input data to validate.
+	 * : JSON string containing input data to validate. Use '-' to read from stdin.
 	 *
 	 * [--<field>=<value>]
 	 * : Individual input fields to validate.
@@ -612,11 +612,11 @@ class Ability_Command extends WP_CLI_Command {
 	 * Decodes the JSON given to --input.
 	 *
 	 * @param string $json The JSON string.
-	 * @return mixed The decoded value (array, scalar or null).
+	 * @return mixed The decoded value (array or scalar, never null).
 	 */
 	private function decode_json_input( $json ) {
 		$decoded = json_decode( $json, true );
-		if ( JSON_ERROR_NONE !== json_last_error() ) {
+		if ( JSON_ERROR_NONE !== json_last_error() || null === $decoded ) {
 			WP_CLI::error( 'Invalid JSON provided for --input.' );
 		}
 
@@ -624,68 +624,32 @@ class Ability_Command extends WP_CLI_Command {
 	}
 
 	/**
-	 * Returns a non-array value decoded from --input, such as an integer or a string.
+	 * Errors if individual field arguments are given next to a non-object --input.
 	 *
-	 * Abilities may declare any JSON Schema type for their input. Individual field
-	 * arguments cannot be combined with a non-object input.
+	 * Abilities may declare any JSON Schema type for their input, so --input can be
+	 * a list or a scalar, which field arguments cannot be merged into.
 	 *
-	 * @param mixed $decoded    The decoded --input value.
 	 * @param array $assoc_args Associative arguments.
-	 * @return mixed The input value.
 	 */
-	private function scalar_input( $decoded, $assoc_args ) {
+	private function assert_no_field_args( $assoc_args ) {
 		foreach ( array_keys( $assoc_args ) as $key ) {
 			if ( is_string( $key ) && ! in_array( $key, [ 'input', 'format' ], true ) ) {
 				WP_CLI::error( 'Individual field arguments cannot be combined with a non-object --input value.' );
 			}
 		}
-
-		return $decoded;
 	}
 
 	/**
 	 * Builds input data from associative arguments.
 	 *
-	 * Returns null if no input was provided, which is important for abilities
-	 * without an input schema (validate_input returns error for non-null input
-	 * when there's no schema).
+	 * Reads --input from stdin when it is '-'. Returns null if no input was
+	 * provided, which is important for abilities without an input schema
+	 * (validate_input returns error for non-null input when there's no schema).
 	 *
 	 * @param array $assoc_args Associative arguments.
-	 * @return mixed The input data (an array, or a scalar for a non-object --input), or null if none provided.
+	 * @return mixed The input data (an array, or a list or scalar for a non-object --input), or null if none provided.
 	 */
 	private function build_input( $assoc_args ) {
-		$input = [];
-
-		// Check for JSON input first.
-		$json_input = Utils\get_flag_value( $assoc_args, 'input' );
-		if ( null !== $json_input && '' !== $json_input ) {
-			$decoded = $this->decode_json_input( (string) $json_input );
-			if ( ! is_array( $decoded ) ) {
-				return $this->scalar_input( $decoded, $assoc_args );
-			}
-			$input = $decoded;
-		}
-
-		// Collect individual field arguments.
-		$reserved_args = [ 'input', 'format' ];
-		foreach ( $assoc_args as $key => $value ) {
-			if ( ! is_string( $key ) || in_array( $key, $reserved_args, true ) ) {
-				continue;
-			}
-			$input[ $key ] = $value;
-		}
-
-		// Return null if no input provided (for abilities without input schema).
-		return empty( $input ) ? null : $input;
-	}
-
-	/**
-	 * Builds input data from associative arguments with stdin support.
-	 *
-	 * @param array $assoc_args Associative arguments.
-	 * @return mixed The input data (an array, or a scalar for a non-object --input), or null if none provided.
-	 */
-	private function build_input_with_stdin( $assoc_args ) {
 		$input = [];
 
 		// Check for JSON input first.
@@ -701,8 +665,10 @@ class Ability_Command extends WP_CLI_Command {
 
 		if ( null !== $json_input && '' !== $json_input ) {
 			$decoded = $this->decode_json_input( (string) $json_input );
-			if ( ! is_array( $decoded ) ) {
-				return $this->scalar_input( $decoded, $assoc_args );
+			// PHP arrays can't tell [] from {}, so check the raw JSON for a list.
+			if ( ! is_array( $decoded ) || '[' === substr( ltrim( (string) $json_input ), 0, 1 ) ) {
+				$this->assert_no_field_args( $assoc_args );
+				return $decoded;
 			}
 			$input = $decoded;
 		}

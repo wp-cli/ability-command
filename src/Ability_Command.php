@@ -631,7 +631,7 @@ class Ability_Command extends WP_CLI_Command {
 	 *
 	 * @param array $assoc_args Associative arguments.
 	 */
-	private function assert_no_field_args( $assoc_args ) {
+	private function assert_no_field_args( $assoc_args ): void {
 		foreach ( array_keys( $assoc_args ) as $key ) {
 			if ( is_string( $key ) && ! in_array( $key, [ 'input', 'format' ], true ) ) {
 				WP_CLI::error( 'Individual field arguments cannot be combined with a non-object --input value.' );

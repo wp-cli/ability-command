@@ -375,7 +375,7 @@ Exits with return code 0 if permitted, 1 if not.
 		The ability name (namespace/ability-name format).
 
 	[--input=<json>]
-		JSON string containing input data for permission checking.
+		JSON string containing input data for permission checking. Use '-' to read from stdin.
 
 	[--<field>=<value>]
 		Individual input fields for permission checking.
@@ -416,7 +416,7 @@ Useful for testing input before execution.
 		The ability name (namespace/ability-name format).
 
 	[--input=<json>]
-		JSON string containing input data to validate.
+		JSON string containing input data to validate. Use '-' to read from stdin.
 
 	[--<field>=<value>]
 		Individual input fields to validate.

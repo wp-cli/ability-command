@@ -1117,3 +1117,83 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
       Individual field arguments cannot be combined with a non-object --input value.
       """
+
+  @require-wp-6.9
+  Scenario: Reject non-scalar --input configured in wp-cli.yml.
+    Given a wp-content/mu-plugins/test-ability.php file:
+      """
+      <?php
+      add_action(
+          'wp_abilities_api_categories_init',
+          function () {
+              wp_register_ability_category(
+                  'test-category',
+                  array(
+                      'label'       => 'Test Category',
+                      'description' => 'A test category.',
+                  )
+              );
+          }
+      );
+
+      add_action(
+          'wp_abilities_api_init',
+          function () {
+              wp_register_ability(
+                  'test-plugin/echo-input',
+                  array(
+                      'label'               => 'Echo Input',
+                      'description'         => 'Echoes back the input.',
+                      'category'            => 'test-category',
+                      'input_schema'        => array(
+                          'type'                 => 'object',
+                          'additionalProperties' => true,
+                      ),
+                      'execute_callback'    => function ( $input ) {
+                          return $input;
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
+          }
+      );
+      """
+    And a wp-cli.yml file:
+      """
+      ability run:
+        input:
+          a: 10
+          b: 20
+      ability can-run:
+        input:
+          a: 10
+          b: 20
+      ability validate:
+        input:
+          a: 10
+          b: 20
+      """
+
+    When I try `wp ability run test-plugin/echo-input`
+    Then STDERR should be:
+      """
+      Error: Invalid JSON provided for --input.
+      """
+    And STDOUT should be empty
+    And the return code should be 1
+
+    When I try `wp ability can-run test-plugin/echo-input`
+    Then STDERR should be:
+      """
+      Error: Invalid JSON provided for --input.
+      """
+    And STDOUT should be empty
+    And the return code should be 1
+
+    When I try `wp ability validate test-plugin/echo-input`
+    Then STDERR should be:
+      """
+      Error: Invalid JSON provided for --input.
+      """
+    And STDOUT should be empty
+    And the return code should be 1

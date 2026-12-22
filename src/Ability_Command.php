@@ -2,7 +2,7 @@
 
 namespace WP_CLI\Ability;
 
-use Spyc;
+use Mustangostang\Spyc;
 use WP_Ability;
 use WP_CLI;
 use WP_CLI\Formatter;
@@ -193,8 +193,8 @@ class Ability_Command extends WP_CLI_Command {
 	 *
 	 * @subcommand list
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function list_( $args, $assoc_args ): void {
 		$abilities     = wp_get_abilities();
@@ -336,8 +336,8 @@ class Ability_Command extends WP_CLI_Command {
 	 *     $ wp ability get core/get-site-info --field=description
 	 *     Returns site information configured in WordPress.
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function get( $args, $assoc_args ): void {
 		$name    = $args[0];
@@ -407,8 +407,8 @@ class Ability_Command extends WP_CLI_Command {
 	 *     # Execute with input from stdin.
 	 *     $ echo '{"fields":["name"]}' | wp ability run core/get-site-info --input=- --user=admin
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function run( $args, $assoc_args ): void {
 		$name    = $args[0];
@@ -437,6 +437,7 @@ class Ability_Command extends WP_CLI_Command {
 		// Output the result.
 		switch ( $format ) {
 			case 'yaml':
+				// @phpstan-ignore argument.type (Spyc::YAMLDump() handles scalars and null at runtime despite its docblock.)
 				WP_CLI::line( Spyc::YAMLDump( $result, 2, 0 ) );
 				break;
 			case 'var_export':
@@ -479,8 +480,8 @@ class Ability_Command extends WP_CLI_Command {
 	 *     >   wp ability run core/get-site-info
 	 *     > fi
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function exists( $args, $assoc_args ): void {
 		$name   = $args[0];
@@ -525,8 +526,8 @@ class Ability_Command extends WP_CLI_Command {
 	 *
 	 * @subcommand can-run
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function can_run( $args, $assoc_args ): void {
 		$name    = $args[0];
@@ -581,8 +582,8 @@ class Ability_Command extends WP_CLI_Command {
 	 *     $ wp ability validate core/get-site-info --input='{"fields":"invalid"}'
 	 *     Error: Ability "core/get-site-info" has invalid input. Reason: ...
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function validate( $args, $assoc_args ): void {
 		$name    = $args[0];
@@ -664,9 +665,13 @@ class Ability_Command extends WP_CLI_Command {
 		}
 
 		if ( null !== $json_input && '' !== $json_input ) {
-			$decoded = $this->decode_json_input( (string) $json_input );
+			if ( ! is_scalar( $json_input ) ) {
+				WP_CLI::error( 'Invalid JSON provided for --input.' );
+			}
+			$json_string = (string) $json_input;
+			$decoded     = $this->decode_json_input( $json_string );
 			// PHP arrays can't tell [] from {}, so check the raw JSON for a list.
-			if ( ! is_array( $decoded ) || '[' === substr( ltrim( (string) $json_input ), 0, 1 ) ) {
+			if ( ! is_array( $decoded ) || '[' === substr( ltrim( $json_string ), 0, 1 ) ) {
 				$this->assert_no_field_args( $assoc_args );
 				return $decoded;
 			}
@@ -767,8 +772,8 @@ class Ability_Command extends WP_CLI_Command {
 	/**
 	 * Gets the formatter object.
 	 *
-	 * @param array    $assoc_args     Associative arguments.
-	 * @param string[] $default_fields Default fields to display.
+	 * @param array<string, mixed> $assoc_args     Associative arguments.
+	 * @param string[]             $default_fields Default fields to display.
 	 * @return Formatter
 	 */
 	private function get_formatter( &$assoc_args, $default_fields ) {

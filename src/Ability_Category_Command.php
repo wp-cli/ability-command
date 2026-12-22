@@ -121,8 +121,8 @@ class Ability_Category_Command extends WP_CLI_Command {
 	 *
 	 * @subcommand list
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function list_( $args, $assoc_args ): void {
 		$categories = wp_get_ability_categories();
@@ -190,8 +190,8 @@ class Ability_Category_Command extends WP_CLI_Command {
 	 *     $ wp ability category get site --field=label
 	 *     Site
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function get( $args, $assoc_args ): void {
 		$slug     = $args[0];
@@ -234,8 +234,8 @@ class Ability_Category_Command extends WP_CLI_Command {
 	 *     >   echo "Category exists"
 	 *     > fi
 	 *
-	 * @param string[] $args       Positional arguments.
-	 * @param array    $assoc_args Associative arguments.
+	 * @param string[]             $args       Positional arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 */
 	public function exists( $args, $assoc_args ): void {
 		$slug   = $args[0];
@@ -278,7 +278,7 @@ class Ability_Category_Command extends WP_CLI_Command {
 	/**
 	 * Gets the formatter object for list output.
 	 *
-	 * @param array $assoc_args Associative arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 * @return Formatter
 	 */
 	private function get_formatter( &$assoc_args ) {
@@ -288,7 +288,7 @@ class Ability_Category_Command extends WP_CLI_Command {
 	/**
 	 * Gets the formatter object for get output.
 	 *
-	 * @param array $assoc_args Associative arguments.
+	 * @param array<string, mixed> $assoc_args Associative arguments.
 	 * @return Formatter
 	 */
 	private function get_formatter_for_get( &$assoc_args ) {

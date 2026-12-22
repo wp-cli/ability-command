@@ -2,7 +2,7 @@
 
 namespace WP_CLI\Ability;
 
-use Spyc;
+use Mustangostang\Spyc;
 use WP_Ability;
 use WP_CLI;
 use WP_CLI\Formatter;
@@ -437,6 +437,7 @@ class Ability_Command extends WP_CLI_Command {
 		// Output the result.
 		switch ( $format ) {
 			case 'yaml':
+				// @phpstan-ignore argument.type (Spyc::YAMLDump() handles scalars and null at runtime despite its docblock.)
 				WP_CLI::line( Spyc::YAMLDump( $result, 2, 0 ) );
 				break;
 			case 'var_export':

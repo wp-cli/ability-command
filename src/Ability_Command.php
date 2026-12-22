@@ -664,7 +664,10 @@ class Ability_Command extends WP_CLI_Command {
 			$json_input = trim( $stdin_content );
 		}
 
-		if ( null !== $json_input && '' !== $json_input && is_scalar( $json_input ) ) {
+		if ( null !== $json_input && '' !== $json_input ) {
+			if ( ! is_scalar( $json_input ) ) {
+				WP_CLI::error( 'Invalid JSON provided for --input.' );
+			}
 			$json_string = (string) $json_input;
 			$decoded     = $this->decode_json_input( $json_string );
 			// PHP arrays can't tell [] from {}, so check the raw JSON for a list.

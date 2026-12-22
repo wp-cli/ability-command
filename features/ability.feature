@@ -1130,7 +1130,7 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       Success
       """
 
-    When I run `wp ability validate test-plugin/title --title='<b>Hi</b>'`
+    When I run `wp ability validate test-plugin/title --title="<b>Hi</b>"`
     Then STDOUT should be:
       """
       Success: Input is valid.

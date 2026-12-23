@@ -60,6 +60,22 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
       {"slug":"test-content"
       """
 
+    When I run `wp ability category list --format=ids`
+    Then STDOUT should match /^[a-z0-9-]+( [a-z0-9-]+)*$/
+    And STDOUT should match /(?:^| )test-content(?: |$)/
+    And STDOUT should match /(?:^| )test-ai(?: |$)/
+    And STDERR should be empty
+
+    When I run `wp ability category list --format=ids --field=slug`
+    Then STDOUT should match /^test-content$/m
+    And STDOUT should match /^test-ai$/m
+    And STDERR should be empty
+
+    When I run `wp ability category list --format=ids --field=label`
+    Then STDOUT should match /^Content$/m
+    And STDOUT should match /^AI$/m
+    And STDERR should be empty
+
   @require-wp-6.9
   Scenario: Get ability category details.
     Given a wp-content/mu-plugins/test-ability.php file:

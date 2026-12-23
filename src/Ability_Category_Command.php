@@ -89,6 +89,7 @@ class Ability_Category_Command extends WP_CLI_Command {
 	 *   - json
 	 *   - yaml
 	 *   - count
+	 *   - ids
 	 * ---
 	 *
 	 * ## AVAILABLE FIELDS
@@ -119,6 +120,10 @@ class Ability_Category_Command extends WP_CLI_Command {
 	 *     site
 	 *     user
 	 *
+	 *     # List category slugs on one line, for use in scripts.
+	 *     $ wp ability category list --format=ids
+	 *     site user
+	 *
 	 * @subcommand list
 	 *
 	 * @param string[]             $args       Positional arguments.
@@ -134,6 +139,12 @@ class Ability_Category_Command extends WP_CLI_Command {
 		}
 
 		$formatter = $this->get_formatter( $assoc_args );
+
+		// The ids format expects plain values, so pass the category slugs.
+		if ( 'ids' === $formatter->format ) {
+			$items = wp_list_pluck( $items, 'slug' );
+		}
+
 		$formatter->display_items( $items );
 	}
 

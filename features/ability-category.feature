@@ -60,6 +60,21 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
       {"slug":"test-content"
       """
 
+    When I run `wp ability category list --format=ids`
+    Then STDOUT should contain:
+      """
+      test-content
+      """
+    And STDOUT should contain:
+      """
+      test-ai
+      """
+    And STDOUT should not contain:
+      """
+      Array
+      """
+    And STDERR should be empty
+
   @require-wp-6.9
   Scenario: Get ability category details.
     Given a wp-content/mu-plugins/test-ability.php file:

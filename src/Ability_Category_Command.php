@@ -140,8 +140,8 @@ class Ability_Category_Command extends WP_CLI_Command {
 
 		$formatter = $this->get_formatter( $assoc_args );
 
-		// The ids format expects plain values, so pass the category slugs.
-		if ( 'ids' === $formatter->format ) {
+		// The ids format expects plain values, so pass the category slugs unless --field is set.
+		if ( 'ids' === $formatter->format && ( null === $formatter->field || '' === $formatter->field ) ) {
 			$items = wp_list_pluck( $items, 'slug' );
 		}
 

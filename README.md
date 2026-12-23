@@ -505,6 +505,7 @@ wp ability category list [--field=<field>] [--fields=<fields>] [--format=<format
 		  - json
 		  - yaml
 		  - count
+		  - ids
 		---
 
 **AVAILABLE FIELDS**
@@ -534,6 +535,10 @@ These fields will be displayed by default for each category:
     $ wp ability category list --field=slug
     site
     user
+
+    # List category slugs on one line, for use in scripts.
+    $ wp ability category list --format=ids
+    site user
 
 
 

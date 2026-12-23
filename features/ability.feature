@@ -102,6 +102,22 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
     And STDERR should be empty
 
+    When I run `wp ability list --category=test-category --format=ids --field=name`
+    Then STDOUT should be:
+      """
+      test-plugin/get-site-title
+      test-plugin/echo-input
+      """
+    And STDERR should be empty
+
+    When I run `wp ability list --category=test-category --format=ids --field=label`
+    Then STDOUT should be:
+      """
+      Get Site Title
+      Echo Input
+      """
+    And STDERR should be empty
+
   @require-wp-6.9
   Scenario: Get ability details.
     Given a wp-content/mu-plugins/test-ability.php file:

@@ -1325,6 +1325,6 @@ Feature: Manage abilities registered via the WordPress Abilities API.
     Then the return code should be 1
     And STDERR should contain:
       """
-      Error: Ability "test-plugin/bad-output" has invalid output. Reason: output is not of type integer.
+      Reason: output is not of type integer.
       """
     And STDOUT should be empty

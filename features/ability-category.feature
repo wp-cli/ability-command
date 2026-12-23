@@ -54,6 +54,28 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
       test-ai
       """
 
+    When I run `wp ability category list --format=csv`
+    Then STDOUT should match /^slug,label,description\n/
+    And STDOUT should contain:
+      """
+      test-content,Content,"Content management abilities."
+      """
+    And STDOUT should contain:
+      """
+      test-ai,AI,"AI-powered abilities."
+      """
+
+    When I run `wp ability category list --format=yaml`
+    Then STDOUT should contain:
+      """
+        slug: test-content
+        label: Content
+        description: Content management abilities.
+      """
+
+    When I run `wp ability category list --format=count`
+    Then STDOUT should be a number
+
     When I run `wp ability category list --format=json`
     Then STDOUT should contain:
       """
@@ -96,6 +118,25 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
     Then STDOUT should be JSON containing:
       """
       {"slug":"test-content"}
+      """
+
+    When I run `wp ability category get test-content --format=csv`
+    Then STDOUT should be:
+      """
+      Field,Value
+      slug,test-content
+      label,Content
+      description,"Content management abilities."
+      meta,{}
+      """
+
+    When I run `wp ability category get test-content --format=yaml`
+    Then STDOUT should be YAML containing:
+      """
+      slug: test-content
+      label: Content
+      description: Content management abilities.
+      meta: '{}'
       """
 
     When I try `wp ability category get nonexistent`
@@ -170,59 +211,4 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
     Then STDOUT should be:
       """
       {}
-      """
-
-  @require-wp-6.9
-  Scenario: Output formats of category list and get.
-    Given a wp-content/mu-plugins/test-ability.php file:
-      """
-      <?php
-      add_action(
-          'wp_abilities_api_categories_init',
-          function () {
-              wp_register_ability_category(
-                  'test-content',
-                  array(
-                      'label'       => 'Content',
-                      'description' => 'Content management abilities.',
-                  )
-              );
-          }
-      );
-      """
-
-    When I run `wp ability category list --format=csv`
-    Then STDOUT should contain:
-      """
-      slug,label,description
-      """
-    And STDOUT should contain:
-      """
-      test-content,Content,"Content management abilities."
-      """
-
-    When I run `wp ability category list --format=yaml`
-    Then STDOUT should contain:
-      """
-      slug: test-content
-      """
-
-    When I run `wp ability category get test-content --format=csv`
-    Then STDOUT should be:
-      """
-      Field,Value
-      slug,test-content
-      label,Content
-      description,"Content management abilities."
-      meta,{}
-      """
-
-    When I run `wp ability category get test-content --format=yaml`
-    Then STDOUT should contain:
-      """
-      slug: test-content
-      """
-    And STDOUT should contain:
-      """
-      label: Content
       """

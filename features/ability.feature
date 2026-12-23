@@ -89,6 +89,30 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       0
       """
 
+    When I run `wp ability list --namespace=test-plugin --format=csv`
+    Then STDOUT should be:
+      """
+      name,label,category,description
+      test-plugin/get-site-title,"Get Site Title",test-category,"Returns the site title."
+      test-plugin/echo-input,"Echo Input",test-category,"Echoes back the input."
+      """
+
+    When I run `wp ability list --namespace=test-plugin --format=yaml`
+    Then STDOUT should be YAML containing:
+      """
+      ---
+      -
+        name: test-plugin/get-site-title
+        label: Get Site Title
+        category: test-category
+        description: Returns the site title.
+      -
+        name: test-plugin/echo-input
+        label: Echo Input
+        category: test-category
+        description: Echoes back the input.
+      """
+
     When I run `wp ability list --format=json`
     Then STDOUT should contain:
       """
@@ -145,6 +169,7 @@ Feature: Manage abilities registered via the WordPress Abilities API.
                       'label'               => 'Get Site Title',
                       'description'         => 'Returns the site title.',
                       'category'            => 'test-category',
+                      'output_schema'       => array( 'type' => 'object' ),
                       'execute_callback'    => function ( $input ) {
                           return array( 'title' => get_bloginfo( 'name' ) );
                       },
@@ -174,6 +199,28 @@ Feature: Manage abilities registered via the WordPress Abilities API.
     Then STDOUT should be JSON containing:
       """
       {"name":"test-plugin/get-site-title"}
+      """
+
+    When I run `wp ability get test-plugin/get-site-title --format=csv --fields=name,label,category,input_schema,output_schema,show_in_rest`
+    Then STDOUT should be:
+      """
+      Field,Value
+      name,test-plugin/get-site-title
+      label,"Get Site Title"
+      category,test-category
+      input_schema,[]
+      output_schema,"{""type"":""object""}"
+      show_in_rest,1
+      """
+
+    When I run `wp ability get test-plugin/get-site-title --format=yaml --fields=name,label,input_schema,output_schema,show_in_rest`
+    Then STDOUT should be YAML containing:
+      """
+      name: test-plugin/get-site-title
+      label: Get Site Title
+      input_schema: '[]'
+      output_schema: '{"type":"object"}'
+      show_in_rest: "1"
       """
 
     When I try `wp ability get nonexistent/ability`
@@ -274,6 +321,20 @@ Feature: Manage abilities registered via the WordPress Abilities API.
                       'permission_callback' => '__return_true',
                   )
               );
+
+              wp_register_ability(
+                  'test-plugin/bad-output',
+                  array(
+                      'label'               => 'Bad Output',
+                      'description'         => 'Returns a string although its output schema says integer.',
+                      'category'            => 'test-category',
+                      'output_schema'       => array( 'type' => 'integer' ),
+                      'execute_callback'    => function () {
+                          return 'not-an-integer';
+                      },
+                      'permission_callback' => '__return_true',
+                  )
+              );
           }
       );
       """
@@ -320,6 +381,20 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       title:
       """
 
+    When I run `wp ability run test-plugin/echo-input --message=hello --format=var_export`
+    Then STDOUT should be:
+      """
+      array (
+        'message' => 'hello',
+      )
+      """
+
+    When I run `wp ability run test-plugin/echo-input --message=hello --format=json`
+    Then STDOUT should be JSON containing:
+      """
+      {"message":"hello"}
+      """
+
     When I try `wp ability run nonexistent/ability`
     Then STDERR should be:
       """
@@ -331,6 +406,15 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
       Error: Invalid JSON provided for --input.
       """
+
+    When I try `wp ability run test-plugin/bad-output`
+    Then the return code should be 1
+    And STDERR should match /^Error: /
+    And STDERR should contain:
+      """
+      output is not of type integer
+      """
+    And STDOUT should be empty
 
   @require-wp-6.9
   Scenario: Check if ability exists.
@@ -1213,134 +1297,3 @@ Feature: Manage abilities registered via the WordPress Abilities API.
       """
     And STDOUT should be empty
     And the return code should be 1
-
-  @require-wp-6.9
-  Scenario: Output formats of list, get and run.
-    Given a wp-content/mu-plugins/test-ability.php file:
-      """
-      <?php
-      add_action(
-          'wp_abilities_api_categories_init',
-          function () {
-              wp_register_ability_category(
-                  'test-category',
-                  array(
-                      'label'       => 'Test Category',
-                      'description' => 'A test category.',
-                  )
-              );
-          }
-      );
-
-      add_action(
-          'wp_abilities_api_init',
-          function () {
-              wp_register_ability(
-                  'test-plugin/get-site-title',
-                  array(
-                      'label'               => 'Get Site Title',
-                      'description'         => 'Returns the site title.',
-                      'category'            => 'test-category',
-                      'execute_callback'    => function () {
-                          return array( 'title' => get_bloginfo( 'name' ) );
-                      },
-                      'permission_callback' => '__return_true',
-                  )
-              );
-          }
-      );
-      """
-
-    When I run `wp ability list --namespace=test-plugin --format=csv`
-    Then STDOUT should be:
-      """
-      name,label,category,description
-      test-plugin/get-site-title,"Get Site Title",test-category,"Returns the site title."
-      """
-
-    When I run `wp ability list --namespace=test-plugin --format=yaml`
-    Then STDOUT should contain:
-      """
-      name: test-plugin/get-site-title
-      """
-    And STDOUT should contain:
-      """
-      category: test-category
-      """
-
-    When I run `wp ability get test-plugin/get-site-title --format=csv --fields=name,label,category`
-    Then STDOUT should be:
-      """
-      Field,Value
-      name,test-plugin/get-site-title
-      label,"Get Site Title"
-      category,test-category
-      """
-
-    When I run `wp ability get test-plugin/get-site-title --format=yaml --fields=name,label`
-    Then STDOUT should contain:
-      """
-      name: test-plugin/get-site-title
-      """
-    And STDOUT should contain:
-      """
-      label: Get Site Title
-      """
-
-    When I run `wp ability run test-plugin/get-site-title --format=var_export`
-    Then STDOUT should contain:
-      """
-      'title' =>
-      """
-
-    When I run `wp ability run test-plugin/get-site-title --format=json`
-    Then STDOUT should contain:
-      """
-      "title":
-      """
-
-  @require-wp-6.9
-  Scenario: Report an error when an ability returns output that does not match its schema.
-    Given a wp-content/mu-plugins/test-ability.php file:
-      """
-      <?php
-      add_action(
-          'wp_abilities_api_categories_init',
-          function () {
-              wp_register_ability_category(
-                  'test-category',
-                  array(
-                      'label'       => 'Test Category',
-                      'description' => 'A test category.',
-                  )
-              );
-          }
-      );
-
-      add_action(
-          'wp_abilities_api_init',
-          function () {
-              wp_register_ability(
-                  'test-plugin/bad-output',
-                  array(
-                      'label'               => 'Bad Output',
-                      'description'         => 'Returns a string although its output schema says integer.',
-                      'category'            => 'test-category',
-                      'output_schema'       => array( 'type' => 'integer' ),
-                      'execute_callback'    => function () {
-                          return 'not-an-integer';
-                      },
-                      'permission_callback' => '__return_true',
-                  )
-              );
-          }
-      );
-      """
-
-    When I try `wp ability run test-plugin/bad-output`
-    Then the return code should be 1
-    And STDERR should contain:
-      """
-      Reason: output is not of type integer.
-      """
-    And STDOUT should be empty

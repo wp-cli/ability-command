@@ -243,8 +243,8 @@ class Ability_Command extends WP_CLI_Command {
 
 		$formatter = $this->get_formatter( $assoc_args, $this->default_fields );
 
-		// The ids format expects plain values, so pass the ability names.
-		if ( 'ids' === $formatter->format ) {
+		// The ids format expects plain values, so pass the ability names unless --field is set.
+		if ( 'ids' === $formatter->format && ( null === $formatter->field || '' === $formatter->field ) ) {
 			$items = wp_list_pluck( $items, 'name' );
 		}
 

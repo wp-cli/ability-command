@@ -133,18 +133,8 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
       """
 
     When I run `wp ability category list --fields=slug --format=csv`
-    Then STDOUT should contain:
-      """
-      slug
-      """
-    And STDOUT should contain:
-      """
-      test-content
-      """
-    And STDOUT should not contain:
-      """
-      label
-      """
+    Then STDOUT should match /^slug\n/
+    And STDOUT should match /^test-content$/m
 
     When I run `wp ability category get test-content --fields=slug,label`
     Then STDOUT should be a table containing rows:
@@ -157,7 +147,7 @@ Feature: Manage ability categories registered via the WordPress Abilities API.
       """
 
     When I run `wp ability category get test-content --fields=slug,meta --format=json`
-    Then STDOUT should be JSON containing:
+    Then STDOUT should be:
       """
       {"slug":"test-content","meta":"{}"}
       """

@@ -1,0 +1,24 @@
+# Opts this package into the static analysis of the PHP blocks in its feature files.
+#
+# The defaults in `wp-cli/wp-cli-tests` (`phpstan/feature-files.neon`) are applied
+# first, so this file only needs to hold package-specific overrides.
+
+parameters:
+	ignoreErrors:
+		# All PHP blocks in these feature files belong to scenarios tagged
+		# `@require-wp-6.9` (or newer), so the WordPress 6.9 Abilities API
+		# hooks and registration functions are always available when they run.
+		-
+			identifier: WPCompat.actionNotAvailable.wpabilitiesapicategoriesinit
+			paths:
+				- '*/ability-category.feature_L*.php'
+				- '*/ability.feature_L*.php'
+		-
+			identifier: WPCompat.actionNotAvailable.wpabilitiesapiinit
+			path: '*/ability.feature_L*.php'
+		-
+			identifier: WPCompat.functionNotAvailable
+			message: '#^(wp_register_ability|wp_register_ability_category)\(\) is only available since WordPress version 6\.9\.0\.$#'
+			paths:
+				- '*/ability-category.feature_L*.php'
+				- '*/ability.feature_L*.php'

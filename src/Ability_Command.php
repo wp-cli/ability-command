@@ -428,7 +428,11 @@ class Ability_Command extends WP_CLI_Command {
 		$result = $ability->execute( $input );
 
 		if ( is_wp_error( $result ) ) {
-			WP_CLI::error( $result->get_error_message() );
+			$message = $result->get_error_message();
+			if ( 'ability_invalid_permissions' === $result->get_error_code() && 0 === get_current_user_id() ) {
+				$message .= ' No user is set; try passing --user=<id|login|email>.';
+			}
+			WP_CLI::error( $message );
 		}
 
 		// Output the result.

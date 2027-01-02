@@ -905,6 +905,20 @@ Feature: Manage abilities registered via the WordPress Abilities API.
     When I try `wp ability can-run test-plugin/denied-ability`
     Then the return code should be 1
 
+    When I try `wp ability run test-plugin/denied-ability`
+    Then the return code should be 1
+    And STDERR should contain:
+      """
+      No user is set; try passing --user=<id|login|email>.
+      """
+
+    When I try `wp ability run test-plugin/denied-ability --user=admin`
+    Then the return code should be 1
+    And STDERR should not contain:
+      """
+      No user is set; try passing --user=<id|login|email>.
+      """
+
     When I try `wp ability can-run nonexistent/ability`
     Then STDERR should be:
       """
